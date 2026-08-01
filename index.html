@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#007a3d">
+    <title>Ethiopian Calendar Portal</title>
+    <style>
+        :root {
+            --primary: #007a3d;
+            --primary-dark: #00562b;
+            --yellow: #fcd116;
+            --red: #da121a;
+            --dark: #0f172a;
+            --light: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text-muted: #64748b;
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: var(--dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 70px; /* Space for mobile tab bar */
+        }
+
+        /* App Bar Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .flag-pill {
+            display: inline-flex;
+            width: 18px;
+            height: 14px;
+            border-radius: 3px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .flag-pill span { flex: 1; height: 100%; }
+        .stripe-g { background-color: var(--primary); }
+        .stripe-y { background-color: var(--yellow); }
+        .stripe-r { background-color: var(--red); }
+
+        .live-badge {
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(8px);
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            align-self: flex-start;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Layout Container */
+        main {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .view-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .view-section.hidden {
+            display: none;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 1rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+            border: 1px solid var(--border);
+        }
+
+        /* Calendar Controls */
+        .calendar-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .calendar-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .icon-btn {
+            background: var(--light);
+            border: 1px solid var(--border);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            active: scale(0.95);
+            transition: transform 0.1s;
+        }
+
+        /* Mobile-First Touch Calendar Grid */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 0.3rem 0;
+        }
+
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 0.25rem;
+            background-color: var(--surface);
+            user-select: none;
+        }
+
+        .day-cell.empty {
+            background-color: transparent;
+            border-color: transparent;
+        }
+
+        .eth-number {
+            font-weight: 700;
+            font-size: 0.95rem;
+            line-height: 1;
+        }
+
+        .greg-number {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            align-self: flex-end;
+            line-height: 1;
+        }
+
+        .day-cell.today {
+            border: 2px solid var(--primary);
+            background-color: #f0fdf4;
+        }
+
+        .day-cell.today .eth-number {
+            color: var(--primary);
+        }
+
+        /* Converter Inputs */
+        .form-group {
+            margin-bottom: 0.85rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, select {
+            width: 100%;
+            height: 48px; /* Mobile touch friendly sizing */
+            padding: 0 0.85rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            background-color: var(--light);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            background-color: var(--surface);
+        }
+
+        .btn-action {
+            width: 100%;
+            height: 50px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 122, 61, 0.2);
+            transition: background-color 0.2s;
+        }
+
+        .btn-action:active {
+            background-color: var(--primary-dark);
+        }
+
+        .result-card {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            text-align: center;
+        }
+
+        .result-card .value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-top: 0.2rem;
+        }
+
+        /* Mobile Bottom Tab Navigation Bar */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            height: 100%;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: none;
+            border: none;
+            cursor: pointer;
+            gap: 2px;
+        }
+
+        .tab-item.active {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .tab-icon {
+            font-size: 1.2rem;
+        }
+
+        /* Responsive Desktop Breakpoints */
+        @media (min-width: 768px) {
+            body {
+                padding-bottom: 0;
+            }
+
+            .bottom-nav {
+                display: none; /* Hide mobile tab bar on desktop */
+            }
+
+            main {
+                max-width: 1000px;
+                margin: 1.5rem auto;
+                flex-direction: row;
+                align-items: flex-start;
+            }
+
+            .view-section, .view-section.hidden {
+                display: flex !important;
+                flex: 1;
+            }
+
+            .day-cell {
+                padding: 0.4rem;
+            }
+
+            .eth-number {
+                font-size: 1.1rem;
+            }
+
+            .greg-number {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <div class="brand-row">
+                <h1>
+                    <div class="flag-pill">
+                        <span class="stripe-g"></span>
+                        <span class="stripe-y"></span>
+                        <span class="stripe-r"></span>
+                    </div>
+                    Ethiopian Calendar
+                </h1>
+            </div>
+            <div class="live-badge" id="live-date">Today: Loading...</div>
+        </div>
+    </header>
+
+    <!-- Main View Switcher -->
+    <main>
+        <!-- Calendar Section -->
+        <section class="view-section" id="view-calendar">
+            <div class="card">
+                <div class="calendar-nav">
+                    <button class="icon-btn" onclick="changeMonth(-1)">&lsaquo;</button>
+                    <div class="calendar-title" id="calendar-title">Meskerem 2017</div>
+                    <button class="icon-btn" onclick="changeMonth(1)">&rsaquo;</button>
+                </div>
+
+                <div class="calendar-grid">
+                    <div class="weekday">Sun</div>
+                    <div class="weekday">Mon</div>
+                    <div class="weekday">Tue</div>
+                    <div class="weekday">Wed</div>
+                    <div class="weekday">Thu</div>
+                    <div class="weekday">Fri</div>
+                    <div class="weekday">Sat</div>
+                </div>
+
+                <div class="calendar-grid" id="calendar-days" style="margin-top: 6px;"></div>
+            </div>
+        </section>
+
+        <!-- Converter Section -->
+        <section class="view-section hidden" id="view-converter">
+            <div class="card">
+                <h2 style="font-size: 1.1rem; margin-bottom: 1rem;">Date Converter</h2>
+                
+                <div class="form-group">
+                    <label for="conv-type">Direction</label>
+                    <select id="conv-type" onchange="toggleConverterFields()">
+                        <option value="eth-to-greg">Ethiopian &rarr; Gregorian</option>
+                        <option value="greg-to-eth">Gregorian &rarr; Ethiopian</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Year</label>
+                    <input type="number" id="conv-year" value="2017" pattern="[0-9]*">
+                </div>
+
+                <div class="form-group">
+                    <label>Month</label>
+                    <select id="conv-month"></select>
+                </div>
+
+                <div class="form-group">
+                    <label>Day</label>
+                    <input type="number" id="conv-day" value="1" min="1" max="30" pattern="[0-9]*">
+                </div>
+
+                <button class="btn-action" onclick="convertDate()">Convert Date</button>
+
+                <div class="result-card" id="conv-result">
+                    <div>Converted Result</div>
+                    <div class="value">-</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+        <button class="tab-item active" id="tab-calendar" onclick="switchTab('calendar')">
+            <span class="tab-icon">📅</span>
+            <span>Calendar</span>
+        </button>
+        <button class="tab-item" id="tab-converter" onclick="switchTab('converter')">
+            <span class="tab-icon">🔄</span>
+            <span>Converter</span>
+        </button>
+    </nav>
+
+    <script>
+        // --- ETHIOPIAN CALENDAR CONVERSION ENGINE ---
+        const ETHIOPIAN_MONTHS = [
+            "Meskerem", "Tikimt", "Hidar", "Tahsas",
+            "Tir", "Yakatit", "Megabit", "Miazia",
+            "Ginbot", "Sene", "Hamle", "Nehase", "Pagume"
+        ];
+
+        const GREGORIAN_MONTHS = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
+
+        const ETHIOPIAN_EPOCH = 1723856;
+
+        function ethToJDN(year, month, day) {
+            return (ETHIOPIAN_EPOCH + 365) + 365 * (year - 1) + Math.floor(year / 4) + 30 * (month - 1) + day - 1;
+        }
+
+        function jdnToEth(jdn) {
+            const r = (jdn - ETHIOPIAN_EPOCH) % 1461;
+            const n = (r % 365) + 365 * Math.floor(r / 1460);
+            const year = 4 * Math.floor((jdn - ETHIOPIAN_EPOCH) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460);
+            const month = Math.floor(n / 30) + 1;
+            const day = (n % 30) + 1;
+            return { year, month, day };
+        }
+
+        function gregToJDN(year, month, day) {
+            const a = Math.floor((14 - month) / 12);
+            const y = year + 4800 - a;
+            const m = month + 12 * a - 3;
+            return day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+        }
+
+        function jdnToGreg(jdn) {
+            const a = jdn + 32044;
+            const b = Math.floor((4 * a + 3) / 146097);
+            const c = a - Math.floor((146097 * b) / 4);
+            const d = Math.floor((4 * c + 3) / 1461);
+            const e = c - Math.floor((1461 * d) / 4);
+            const m = Math.floor((5 * e + 2) / 153);
+            const day = e - Math.floor((153 * m + 2) / 5) + 1;
+            const month = m + 3 - 12 * Math.floor(m / 10);
+            const year = 100 * b + d - 4800 + Math.floor(m / 10);
+            return { year, month, day };
+        }
+
+        // --- APP STATE & RENDERING ---
+        let currentEthYear = 2017;
+        let currentEthMonth = 1;
+
+        function initApp() {
+            const today = new Date();
+            const jdn = gregToJDN(today.getFullYear(), today.getMonth() + 1, today.getDate());
+            const todayEth = jdnToEth(jdn);
+
+            currentEthYear = todayEth.year;
+            currentEthMonth = todayEth.month;
+
+            document.getElementById('live-date').innerText = 
+                `Today: ${ETHIOPIAN_MONTHS[todayEth.month - 1]} ${todayEth.day}, ${todayEth.year} EE`;
+
+            populateMonthOptions();
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            document.getElementById('calendar-title').innerText = `${ETHIOPIAN_MONTHS[currentEthMonth - 1]} ${currentEthYear}`;
+            
+            const daysContainer = document.getElementById('calendar-days');
+            daysContainer.innerHTML = '';
+
+            const maxDays = (currentEthMonth === 13) ? ((currentEthYear % 4 === 3) ? 6 : 5) : 30;
+            const firstDayJdn = ethToJDN(currentEthYear, currentEthMonth, 1);
+            const startDayOfWeek = (firstDayJdn + 1) % 7; // 0 = Sunday
+
+            const now = new Date();
+            const todayJdn = gregToJDN(now.getFullYear(), now.getMonth() + 1, now.getDate());
+
+            // Empty padding slots
+            for (let i = 0; i < startDayOfWeek; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'day-cell empty';
+                daysContainer.appendChild(emptyCell);
+            }
+
+            // Month day cells
+            for (let day = 1; day <= maxDays; day++) {
+                const dayJdn = ethToJDN(currentEthYear, currentEthMonth, day);
+                const gregDate = jdnToGreg(dayJdn);
+
+                const cell = document.createElement('div');
+                cell.className = 'day-cell' + (dayJdn === todayJdn ? ' today' : '');
+
+                cell.innerHTML = `
+                    <span class="eth-number">${day}</span>
+                    <span class="greg-number">${gregDate.month}/${gregDate.day}</span>
+                `;
+                daysContainer.appendChild(cell);
+            }
+        }
+
+        function changeMonth(delta) {
+            currentEthMonth += delta;
+            if (currentEthMonth > 13) {
+                currentEthMonth = 1;
+                currentEthYear++;
+            } else if (currentEthMonth < 1) {
+                currentEthMonth = 13;
+                currentEthYear--;
+            }
+            renderCalendar();
+        }
+
+        function populateMonthOptions() {
+            const select = document.getElementById('conv-month');
+            const type = document.getElementById('conv-type').value;
+            select.innerHTML = '';
+
+            const list = (type === 'eth-to-greg') ? ETHIOPIAN_MONTHS : GREGORIAN_MONTHS;
+            list.forEach((m, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx + 1;
+                opt.textContent = m;
+                select.appendChild(opt);
+            });
+        }
+
+        function toggleConverterFields() {
+            populateMonthOptions();
+        }
+
+        function convertDate() {
+            const type = document.getElementById('conv-type').value;
+            const year = parseInt(document.getElementById('conv-year').value);
+            const month = parseInt(document.getElementById('conv-month').value);
+            const day = parseInt(document.getElementById('conv-day').value);
+            const resultCard = document.getElementById('conv-result');
+
+            if (isNaN(year) || isNaN(day)) {
+                resultCard.innerHTML = '<div>Error</div><div class="value" style="font-size:1rem;color:red;">Enter valid numbers</div>';
+                return;
+            }
+
+            if (type === 'eth-to-greg') {
+                const jdn = ethToJDN(year, month, day);
+                const greg = jdnToGreg(jdn);
+                resultCard.innerHTML = `<div>Gregorian Date</div><div class="value">${GREGORIAN_MONTHS[greg.month - 1]} ${greg.day}, ${greg.year}</div>`;
+            } else {
+                const jdn = gregToJDN(year, month, day);
+                const eth = jdnToEth(jdn);
+                resultCard.innerHTML = `<div>Ethiopian Date</div><div class="value">${ETHIOPIAN_MONTHS[eth.month - 1]} ${eth.day}, ${eth.year}</div>`;
+            }
+        }
+
+        // Mobile Tab Switcher
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-item').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+
+            if (tabName === 'calendar') {
+                document.getElementById('tab-calendar').classList.add('active');
+                document.getElementById('view-calendar').classList.remove('hidden');
+            } else {
+                document.getElementById('tab-converter').classList.add('active');
+                document.getElementById('view-converter').classList.remove('hidden');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
